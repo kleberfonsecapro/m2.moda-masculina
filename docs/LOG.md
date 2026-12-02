@@ -283,3 +283,87 @@ e `app.css?v=…`; `./scripts/test.sh` → 220 OK (1 teste novo em `mobile.tests
 **Commit** — pendente.
 
 **Docs** — este LOG, `BACKLOG.md`, `PROGRESSO.md`.
+
+---
+
+## 2026-11-22 — Auditoria de status do backlog (análise profunda)
+
+**O quê** — Reconferência de todos os itens de `backlog.md` (raiz) e `docs/BACKLOG.md` contra o
+código atual, `git log` e a suíte. Status marcado item a item com evidência `arquivo:linha`;
+`DIVIDA.md` ganhou a seção de atualização; `docs/BACKLOG.md` ganhou a verificação de B-001..B-004,
+I-001..I-008 e das dívidas relacionadas.
+
+**Por quê** — O produto mudou desde o R0 (contas de cliente removidas, CI/backup/infra avançaram),
+mas o backlog ainda listava itens obsoletos como pendentes e dívidas já corrigidas como abertas.
+
+**Evidência**
+| Verificação | Resultado |
+| :-- | :-- |
+| `./scripts/test.sh` | **Ran 220 tests ... OK** (89 s) |
+| `docker compose ps` | `m2-django`, `m2-mysql`, `m2-nginx` **healthy** |
+| Bug do login mobile | reproduzido: `POST /m/vendas/entrar/` com senha errada devolve 200 com `mobile-login-error visible`, sem `errorlist`/`Usuário ou senha inválidos` (`mobile/sales/login.html:135`) |
+| `.env` no git | `git ls-files` lista só `.env.example`; histórico ainda contém segredos (D-015) |
+| `axes`/`defender`/`captcha` | ausentes em `requirements.txt` e `settings.py` |
+| CSP `base-uri` | presente (`catalog/middleware.py:9`) |
+| dual cart | resolvido por remoção do login de cliente (`accounts/signals.py:1-2`) |
+| `Order.user` | ainda nullable (`orders/models.py:23-27`) |
+| `SESSION_COOKIE_DOMAIN` | ausente (`settings.py:104-105`) |
+| `LOGGING` | ausente em `settings.py` |
+| `/healthz` | presente (`m2shop/views.py`) e usado nos healthchecks |
+| CI/CD | `.github/workflows/ci.yml` (lint, testes, Semgrep, Gitleaks, Trivy, deploy restrito) |
+| Backup | `scripts/backup/` + perfil `backup` + restore testado |
+
+**Achados novos**
+- `Order.__str__` quebra com pedido anônimo (`orders/models.py:52-53`) → D-081.
+- D-080 está só parcialmente corrigido: templates ok, mas `catalog/views.py:118,210,291` ainda
+  chamam `product.image.url` sem guarda (PDV e busca).
+- Contagem de testes defasada na documentação (README 203, BASELINE 206, real 220).
+
+**Commit** — pendente.
+
+**Docs** — `backlog.md`, `docs/BACKLOG.md`, `docs/DIVIDA.md`, `README.md`, este LOG.
+
+
+---
+
+## 2026-12-01 — Notificação de novos pedidos por WhatsApp (B-002/B-003)
+
+**O quê** — Novo receiver `post_save` em `Order` (`backend/orders/signals.py`, registrado em
+`backend/orders/apps.py`) monta o resumo completo da venda (canal, cliente, entrega, itens,
+frete, total, pagamento) e dispara a notificação **após o commit** da transação. O número do
+vendedor vem de `WHATSAPP_SELLER_NUMBER` (default `5565984167583`). Sem `WHATSAPP_WEBHOOK_URL`
+o sistema apenas registra o link `wa.me` no log; com a URL, envia JSON para o gateway
+(n8n/Zapier/WhatsApp Business API). Cobre os dois fluxos (checkout do site e PDV) sem tocar nas
+views.
+
+**Por quê** — B-002/B-003: o lojista precisa receber os dados da venda no WhatsApp assim que o
+pedido é confirmado. Um sinal evita duplicar a lógica em `store_checkout` e `sales_checkout`.
+
+**Segurança** — CPF sempre mascarado (`123.*****00`); caracteres de controle removidos e campos
+truncados; deduplicação por pedido via cache; falha de rede no webhook não derruba o checkout;
+envio só após commit (pedido com rollback não notifica). Achados registrados como D-082..D-086
+em `docs/DIVIDA.md` e `docs/BACKLOG.md`.
+
+**Evidência**
+| Comando | Resultado |
+| :-- | :-- |
+| `scripts/test.sh orders` | **Ran 19 tests ... OK** (7 novos de WhatsApp) |
+| `scripts/test.sh` | **Ran 227 tests ... OK** (93 s) |
+| `scripts/lint.sh --output-format=concise` | 0 achados em `orders/signals.py`, `apps.py`, `tests.py` |
+
+**Configuração** — `.env.example` ganhou `WHATSAPP_SELLER_NUMBER`, `WHATSAPP_NOTIFY_ENABLED`,
+`WHATSAPP_WEBHOOK_URL`, `WHATSAPP_WEBHOOK_TOKEN`, `WHATSAPP_WEBHOOK_TIMEOUT`,
+`WHATSAPP_LOG_WA_URL` e `WHATSAPP_LOG_LEVEL`. Para entrega automática real, configurar o webhook
+do gateway de WhatsApp.
+
+**Riscos / pendências**
+- Sem `WHATSAPP_WEBHOOK_URL`, a mensagem **não é entregue**; o link `wa.me` fica disponível no log
+  (somente se `WHATSAPP_LOG_WA_URL=1`; por padrão, só em `DEBUG`).
+- O POST ao webhook é síncrono (timeout `WHATSAPP_WEBHOOK_TIMEOUT`, default 5 s). Em volume alto,
+  avaliar fila/thread (novo item de dívida).
+- Enquanto D-001 não for corrigido, um checkout do PDV que falha por estoque ainda commita o
+  pedido (bug existente) e, portanto, dispara a notificação.
+
+**Commit** — pendente.
+
+**Docs** — este LOG, `docs/BACKLOG.md` (B-002/B-003 + D-082..D-086), `docs/DIVIDA.md`, `.env.example`.

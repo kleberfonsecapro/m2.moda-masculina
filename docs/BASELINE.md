@@ -18,6 +18,9 @@
 | Gitleaks — árvore atual | **0** (o cert local `nginx/certs/` é gitignored) | `gitleaks dir .` | 🔴 bloqueante |
 | Gitleaks — histórico | **2** (`.env` de `57fd19a`: `SECRET_KEY`, `MYSQL_PASSWORD`) | `gitleaks git .` | 🟡 advisory — **D-015, rotação humana** |
 
+> **Atualização 2026-11-22:** a suíte passou a **220 testes OK** (auditoria de backlog). Cobertura,
+> ruff e black **não** foram remedidos nesta data; os números acima seguem como baseline de 2026-11-14.
+
 ### Ruff — distribuição dos 166 achados (advisory)
 
 | Regra | Ocorrências | Regra | Ocorrências |

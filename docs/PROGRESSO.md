@@ -37,6 +37,29 @@ Aguardando humano → Feito (+ Bloqueado).
 - Lockfile com hashes (D-039).
 - Fechar o gate da R1 com revisão humana.
 
+## R5 — auditoria de backlog (2026-11-22)
+
+Reconferência de `backlog.md` + `docs/BACKLOG.md` contra o código e a suíte (**220 testes OK**).
+
+| Situação | Qtde | Destaques |
+| :-- | --: | :-- |
+| ✅ Implementado | 10 | `.env` fora do git · HTTPS na borda · `base-uri` · dual cart · `.env.example` · healthcheck DB · redes isoladas · CI/CD · backup |
+| 🟡 Parcial | 4 | CSRF nos POSTs · README · ADRs · monitoramento |
+| ❌ Pendente | 9 | bug do login mobile · axes/defender · reCAPTCHA · validação de URLs sociais · `Order.user` nullable · rate limit · `SESSION_COOKIE_DOMAIN` · logs estruturados |
+| ⚪ Obsoleto | 4 | SMTP real · testes de registro/verificação · password reset · cart sync |
+| ❓ Ambiente/humano | 2 | rotação de credenciais · `.env` de produção |
+
+**Novos:** D-081 (`Order.__str__` quebra com pedido anônimo) · D-080 parcial (views do PDV/busca) ·
+contagem de testes defasada (206/203 vs 220). Detalhe em `docs/LOG.md` (2026-11-22).
+
+## R5 — entrega 2026-12-01 (WhatsApp no pedido)
+
+| Item | Status | Evidência |
+| :-- | :-- | :-- |
+| B-002/B-003 — notificação WhatsApp ao confirmar pedido (site + PDV) | ✅ Feito | `backend/orders/signals.py` + `apps.py`; `scripts/test.sh` → **227 testes OK**; lint 0 nos arquivos novos |
+| Achados de segurança D-082..D-086 | 🟡 Registrados | `docs/DIVIDA.md` (seção B) e `docs/BACKLOG.md` (seção Segurança) |
+| Entrega automática real | ⬜ Aguardando humano | configurar `WHATSAPP_WEBHOOK_URL`/token do gateway (n8n, Zapier ou WhatsApp Business API) no `.env` |
+
 ## Bloqueado
 
 | Item | Motivo | Destrava |

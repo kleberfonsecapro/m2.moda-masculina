@@ -105,7 +105,7 @@ docker compose ps
 
 ## Testes
 
-203 testes automatizados (unitários + integração) divididos entre os apps (catalog, cart, orders,
+220 testes automatizados (unitários + integração) divididos entre os apps (catalog, cart, orders,
 accounts, shipping, management e mobile).
 
 > ⚠️ **Não rode** `docker compose run --rm --no-deps web python manage.py test` diretamente.
