@@ -1,7 +1,7 @@
-import os
 import sys
 from pathlib import Path
-from decouple import config, Csv
+
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -153,6 +153,41 @@ EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@m2moda.com.br')
+
+# --- WhatsApp (notificação de novos pedidos ao vendedor) ---
+# Número no formato DDI+DDD+número, apenas dígitos (ex.: 5565984167583).
+WHATSAPP_SELLER_NUMBER = config('WHATSAPP_SELLER_NUMBER', default='5565984167583')
+# Desliga o envio sem alterar código (útil em desenvolvimento/testes).
+WHATSAPP_NOTIFY_ENABLED = config('WHATSAPP_NOTIFY_ENABLED', default=True, cast=bool)
+# Webhook opcional (n8n/Zapier/WhatsApp Business API). Sem URL, só loga o wa.me.
+WHATSAPP_WEBHOOK_URL = config('WHATSAPP_WEBHOOK_URL', default='')
+WHATSAPP_WEBHOOK_TOKEN = config('WHATSAPP_WEBHOOK_TOKEN', default='')
+WHATSAPP_WEBHOOK_TIMEOUT = config('WHATSAPP_WEBHOOK_TIMEOUT', default=5, cast=int)
+# A URL wa.me contém dados do cliente (PII). Por padrão só é logada em DEBUG.
+WHATSAPP_LOG_WA_URL = config('WHATSAPP_LOG_WA_URL', default=DEBUG, cast=bool)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'whatsapp': {
+            'format': '%(asctime)s %(levelname)s %(name)s %(message)s',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'whatsapp',
+        },
+    },
+    'loggers': {
+        'whatsapp': {
+            'handlers': ['console'],
+            'level': config('WHATSAPP_LOG_LEVEL', default='INFO'),
+            'propagate': False,
+        },
+    },
+}
 
 # O runner de testes força DEBUG=False. Com DEBUG=False no `.env` de produção
 # (como deve ser), o bloco de segurança abaixo ligaria SECURE_SSL_REDIRECT e o

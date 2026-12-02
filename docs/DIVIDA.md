@@ -28,6 +28,42 @@ O que mudou no inventário original:
 
 Baseline medido e metas: `docs/BASELINE.md`.
 
+## Atualizações da auditoria de 2026-11-22
+
+Reconferência no código atual + suíte (`./scripts/test.sh` → **220 testes OK**). Itens fechados ou
+reclassificados desde o R0/R1:
+
+| Item | Situação em 2026-11-22 |
+| :-- | :-- |
+| **D-001** (pedido fantasma no 400 do PDV) | ❌ **aberto** — `sales_checkout` segue sem `set_rollback` (`catalog/views.py:127-194`); só o checkout do site tem (`:475`). |
+| **D-002** (frete grátis manipulável) | ❌ **aberto** — caracterizado por teste, correção é R2. |
+| **D-003** (fan-out no financeiro) | ❌ **aberto** — caracterizado por teste, correção é R2. |
+| **D-004** (export CSV 500) | ✅ **corrigido** — `order_queryset_for_request(request)` (`management/views.py:368-370`) + teste. |
+| **D-005** (variant sem `select_for_update`) | ❌ **aberto** — só `Product` é travado (`catalog/views.py:151,467`). |
+| **D-016** (PDV sem papel) | ❌ **aberto** — só `login_required` (`catalog/views.py:63,75,125,197,215,228,253`). |
+| **D-017/D-018** (sem lockout; cache LocMem) | ❌ **aberto** — rate limit só no newsletter (`catalog/views.py:554`). |
+| **D-019** (`innerHTML` com dados do servidor) | ❌ **aberto** — `base.html:467,502` etc. |
+| **D-021** (logout por GET) | ❌ **aberto** — `manager_logout` e `admin_logout` continuam em GET (`management/auth_views.py:29-33`, `m2shop/admin_views.py`). |
+| **D-030/D-030b** (falso verde / manifesto) | ✅ **corrigidos** — `scripts/test.sh` + storage simples em testes. |
+| **D-031** (hook pre-push) | ✅ **corrigido** — `core.hooksPath` + `scripts/hooks/pre-push`. |
+| **D-036/D-039** (lint/cobertura/lockfile) | 🟡 **parcial** — ruff/black/coverage; falta type-checker e lockfile com hashes. |
+| **D-053** (app `accounts` morto) | ❌ **aberto** — ainda em `INSTALLED_APPS`; só restou o logout. |
+| **D-059** (backup/DR) | ✅ **corrigido** — stack 3-2-1 com restore testado. |
+| **D-060** (TLS na borda) | ✅ **corrigido** — ADR-001, commit `25a8ce3`. |
+| **D-062/D-063** (single-stage / root) | ✅ **corrigidos** — Dockerfile multi-stage + `USER 100:101` + `user:` no Compose. |
+| **D-064** (imagens sem pin) | 🟡 **parcial** — `mysql:8.0`, `nginx:1.26-alpine`, `python:3.12-slim`; sem digest/patch. |
+| **D-065** (dashboard Traefik aberto) | ❌ **aberto** — `api.dashboard: true` + `debug: true` sem auth (`traefik-global/config/traefik.yml:1-3`). |
+| **D-066** (router `nginx_blend`) | ❌ **aberto** — `traefik-global/config/dynamic.yml:36`. |
+| **D-071** (observabilidade) | 🟡 **parcial** — `/healthz` + healthchecks reais; sem `LOGGING` estruturado/métricas. |
+| **D-074/D-075** (projeto alheio / traefik duplicado) | ❌ **aberto** — `blendburguer-ref/` e `traefik/` continuam versionados. |
+| **D-080** (produto sem imagem) | 🟡 **parcial** — templates corrigidos (`adf730f`); `catalog/views.py:118,210,291` ainda usam `product.image.url` sem guarda (PDV e busca). |
+
+**Novo achado:**
+
+| ID | Local | Problema | Sev | Esf. | Risco |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| D-081 | `backend/orders/models.py:52-53` | `Order.__str__` usa `self.user.username`; todo pedido do site grava `user=None` (`catalog/views.py:483`) → `AttributeError` ao abrir o pedido no admin (título/changelist) | 🟠 | P | 🟢 |
+
 ---
 
 ## A. Correção / integridade de dados (prioridade máxima)
@@ -68,6 +104,11 @@ Baseline medido e metas: `docs/BASELINE.md`.
 | D-027 | `backend/shipping/services.py:19-30` | ViaCEP síncrono no request, sem cache/retry; falha silenciosa vira "CEP não encontrado" | 🟡 | M | 🟡 |
 | D-028 | `backend/m2shop/settings.py:104` | Sessão de 24 h, sem expiração absoluta/revogação, sem MFA para gerentes | ⚪ | G | 🟡 |
 | D-029 | `backend/catalog/views.py:288-292` | `/buscar/` público expõe estoque, preço e % de desconto | ⚪ | P | 🟡 |
+| D-082 | `backend/orders/signals.py` | **Notificação WhatsApp** envia nome, telefone, e-mail, endereço e CPF (mascarado) a terceiro; avaliar minimização (telefone/e-mail) e base legal LGPD | 🟠 | P | 🟡 |
+| D-083 | `backend/orders/signals.py` | Texto do cliente entra na mensagem/URL `wa.me`; limpeza de control chars e truncamento já aplicados, falta teste adversarial dedicado | 🟠 | P | 🟡 |
+| D-084 | `backend/orders/signals.py` | Sem rate limit global por usuário/IP para notificações; só dedup por pedido via cache LocMem (3 workers) | 🟠 | M | 🟡 |
+| D-085 | `backend/orders/signals.py` | Envio de dados pessoais ao WhatsApp sem consentimento explícito/aviso ao cliente (LGPD) | 🔴 | M | 🟡 |
+| D-086 | `backend/orders/signals.py` | `wa.me` carrega o texto na query string (limite de tamanho e exposição em logs de proxy); truncado em 4000 chars | 🟡 | P | 🟢 |
 
 ## C. Testes e qualidade
 

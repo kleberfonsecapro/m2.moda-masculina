@@ -57,6 +57,10 @@ de caracterização da R1. **Alterar qualquer item aqui = vermelho** (quebra de 
 | :-- | :-- | :-- | :-- |
 | GET | `/orders/<int:order_id>/` | `order_detail` | `login_required` + `user=request.user` ✅ |
 
+> **Efeito colateral (2026-12-01):** todo `Order` novo (site ou PDV) dispara, após o commit,
+> a notificação WhatsApp de `backend/orders/signals.py` para `WHATSAPP_SELLER_NUMBER`
+> (default `5565984167583`). Sem `WHATSAPP_WEBHOOK_URL` apenas registra o link `wa.me` no log.
+
 ### 1.5 Frete — `backend/shipping/urls.py`
 
 | Método | Path | View | Proteção |
